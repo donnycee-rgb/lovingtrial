@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>heartOS v∞</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #ff2d55;
+    --yellow: #ffd60a;
+    --green: #30d158;
+    --blue: #3b82f6;
+    --blue-soft: #60a5fa;
+    --pink: #f472b6;
+    --purple: #a78bfa;
+    --bg: #0a0a0a;
+    --surface: #141414;
+    --border: #2a2a2a;
+    --text: #f0f0f0;
+    --muted: #555;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    cursor: default;
+  }
+
+  /* scanlines */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  @keyframes flicker {
+    0%,100%{opacity:1} 92%{opacity:1} 93%{opacity:.85} 94%{opacity:1} 96%{opacity:.9} 97%{opacity:1}
+  }
+  body { animation: flicker 8s infinite; }
+
+  /* ════════════════════════════════
+     SCREEN WRAPPER — full viewport pages
+  ════════════════════════════════ */
+  .screen {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 40px;
+  }
+
+  /* ════════════════════════════════
+     PAGE 1 — ERROR SCREEN
+  ════════════════════════════════ */
+  #page-error {
+    background: var(--bg);
+  }
+
+  .error-wrap {
+    width: 100%;
+    max-width: 660px;
+    margin-top: 8vh;
+  }
+
+  .error-header {
+    background: var(--red);
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .dots { display: flex; gap: 7px; }
+  .dot  { width: 12px; height: 12px; border-radius: 50%; background: rgba(0,0,0,0.3); flex-shrink: 0; }
+  .error-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(10px, 2.5vw, 13px);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  .error-body {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: none;
+    padding: clamp(18px, 4vw, 28px) clamp(16px, 5vw, 32px);
+  }
+
+  .error-code {
+    font-size: clamp(9px, 2.2vw, 11px);
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 12px;
+    word-break: break-all;
+    line-height: 1.7;
+  }
+
+  .error-headline {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(15px, 4vw, 22px);
+    color: var(--red);
+    line-height: 1.3;
+    margin-bottom: 18px;
+  }
+  .name-blue {
+    color: var(--blue-soft);
+    text-shadow: 0 0 10px rgba(96,165,250,0.4);
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+  .cursor { animation: blink 1s step-end infinite; }
+
+  .error-log {
+    background: #000;
+    border: 1px solid #1f1f1f;
+    padding: clamp(10px, 3vw, 16px);
+    margin-bottom: 20px;
+    font-size: clamp(9px, 2.2vw, 11px);
+    line-height: 1.9;
+    color: #555;
+    overflow-x: auto;
+  }
+  .error-log .line        { display: block; opacity: 0; white-space: nowrap; }
+  .error-log .line.red    { color: var(--red); }
+  .error-log .line.yellow { color: var(--yellow); }
+  .error-log .line.blue   { color: var(--blue-soft); }
+  .error-log .line.dim    { color: #333; }
+
+  @keyframes typeIn { from{opacity:0;transform:translateX(-4px)} to{opacity:1;transform:none} }
+
+  .error-log .line { animation: typeIn 0.3s forwards; }
+  .error-log .line:nth-child(1)  { animation-delay: 0.5s; }
+  .error-log .line:nth-child(2)  { animation-delay: 2.0s; }
+  .error-log .line:nth-child(3)  { animation-delay: 3.5s; }
+  .error-log .line:nth-child(4)  { animation-delay: 5.0s; }
+  .error-log .line:nth-child(5)  { animation-delay: 6.5s; }
+  .error-log .line:nth-child(6)  { animation-delay: 8.0s; }
+  .error-log .line:nth-child(7)  { animation-delay: 9.5s; }
+  .error-log .line:nth-child(8)  { animation-delay:11.0s; }
+  .error-log .line:nth-child(9)  { animation-delay:12.5s; }
+  .error-log .line:nth-child(10) { animation-delay:14.0s; }
+
+  .error-actions {
+    display: flex; gap: 10px; flex-wrap: wrap;
+    opacity: 0;
+    animation: typeIn 0.5s forwards 15.0s;
+  }
+  .hint {
+    margin-top: 16px;
+    font-size: clamp(9px, 2vw, 10px);
+    color: #1c1c1c;
+    letter-spacing: 0.05em;
+    text-align: center;
+    transition: color 0.4s;
+    user-select: none;
+    opacity: 0;
+    animation: typeIn 0.5s forwards 15.5s;
+  }
+  .hint:hover { color: var(--blue-soft); }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 2.2vw, 11px);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid;
+    padding: 10px 18px;
+    cursor: pointer;
+    background: transparent;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary  { border-color: var(--red);    color: var(--red); }
+  .btn-primary:hover  { background: var(--red);  color: #000; }
+  .btn-secondary { border-color: var(--border); color: var(--muted); }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  /* ════════════════════════════════
+     PAGE 2 — LETTER (deep blue)
+  ════════════════════════════════ */
+  #page-letter {
+    background: radial-gradient(ellipse at 55% 30%, #0c1a3d 0%, #06060f 55%, #000 100%);
+    display: none;
+  }
+  #page-letter.active { display: flex; }
+
+  /* Stars */
+  .star {
+    position: fixed; border-radius: 50%; background: #fff;
+    animation: twinkle ease-in-out infinite; pointer-events: none; z-index: 0;
+  }
+  @keyframes twinkle {
+    0%,100%{opacity:.1;transform:scale(1)} 50%{opacity:.85;transform:scale(1.5)}
+  }
+
+  /* Floating hearts */
+  .float-heart { position: fixed; animation: floatUp linear infinite; pointer-events: none; z-index: 0; }
+  @keyframes floatUp {
+    0%  {transform:translateY(110vh) scale(.5) rotate(-8deg);opacity:0}
+    10% {opacity:.45}
+    90% {opacity:.2}
+    100%{transform:translateY(-20vh) scale(1.1) rotate(8deg);opacity:0}
+  }
+
+  .letter-wrap {
+    width: 100%; max-width: 540px;
+    margin-top: 6vh;
+    position: relative; z-index: 2;
+  }
+
+  @keyframes popIn {
+    0%  {opacity:0;transform:scale(.8) translateY(10px)}
+    70% {transform:scale(1.02) translateY(-2px)}
+    100%{opacity:1;transform:scale(1) translateY(0)}
+  }
+
+  .reveal-card {
+    border: 1px solid rgba(96,165,250,0.18);
+    background: rgba(8,8,18,0.8);
+    backdrop-filter: blur(16px);
+    padding: clamp(24px, 5vw, 44px) clamp(20px, 5vw, 40px) clamp(20px, 4vw, 32px);
+    box-shadow: 0 0 50px rgba(59,130,246,.1), 0 0 100px rgba(59,130,246,.05), inset 0 1px 0 rgba(96,165,250,.08);
+  }
+
+  .reveal-to {
+    font-size: clamp(8px, 2vw, 9px);
+    letter-spacing: 0.3em; text-transform: uppercase;
+    color: var(--blue-soft); margin-bottom: 16px;
+    animation: popIn .5s ease .1s both;
+  }
+  .reveal-headline {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(22px, 6vw, 42px);
+    line-height: 1.1; color: #fff; margin-bottom: 4px;
+    animation: popIn .6s cubic-bezier(.34,1.56,.64,1) .25s both;
+  }
+  .reveal-headline .accent {
+    background: linear-gradient(90deg, var(--blue-soft), var(--purple), var(--pink));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .reveal-divider {
+    width: 40px; height: 2px;
+    background: linear-gradient(90deg, var(--blue), var(--purple));
+    margin: 14px 0 16px;
+    animation: popIn .4s ease .4s both;
+  }
+  .reveal-letter {
+    font-size: clamp(10px, 2.5vw, 11.5px);
+    color: #778899; line-height: 2.1; margin-bottom: 22px;
+    animation: popIn .5s ease .5s both;
+  }
+  .reveal-letter .salute { color:#fff;font-weight:700;display:block;margin-bottom:8px;font-size:clamp(11px,2.8vw,13px); }
+  .reveal-letter .em     { color: var(--blue-soft); }
+  .reveal-letter .love   { color: var(--pink); }
+  .reveal-letter .sig    { display:block;margin-top:14px;color:#445;font-size:clamp(8px,2vw,10px);letter-spacing:.08em; }
+  .reveal-letter .sig span{ color: var(--red); }
+
+  .badges {
+    display: flex; flex-wrap: wrap; gap: 7px;
+    justify-content: flex-start; margin-bottom: 22px;
+    animation: popIn .5s ease .65s both;
+  }
+  .badge {
+    border: 1px solid rgba(96,165,250,.2);
+    padding: 5px 11px;
+    font-size: clamp(8px, 2vw, 9px); letter-spacing: .1em; text-transform: uppercase;
+    color: #556; transition: all .22s; cursor: default;
+  }
+  .badge:hover { border-color: var(--blue-soft); color: var(--blue-soft); transform: translateY(-2px); box-shadow: 0 4px 14px rgba(96,165,250,.12); }
+
+  .next-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px, 2.2vw, 10px); letter-spacing: .15em; text-transform: uppercase;
+    color: var(--blue-soft); background: none;
+    border: 1px solid rgba(96,165,250,.3);
+    padding: 10px 22px; cursor: pointer; transition: all .25s;
+    animation: popIn .4s ease .85s both;
+    margin-top: 4px;
+  }
+  .next-btn:hover { background: rgba(96,165,250,.08); }
+  .back-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(9px,2.2vw,10px); letter-spacing: .15em; text-transform: uppercase;
+    color: #2a2a3a; background: none; border: 1px solid #141425;
+    padding: 9px 18px; cursor: pointer; transition: all .25s; margin-left: 8px;
+    animation: popIn .4s ease .9s both;
+  }
+  .back-btn:hover { color: var(--blue-soft); border-color: rgba(96,165,250,.25); }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+
+  /* Confetti */
+  .confetti-piece { position: fixed; opacity: 0; z-index: 1; pointer-events: none; }
+  @keyframes confettiFall {
+    0%  {transform:translateY(-60px) rotate(0deg);opacity:1}
+    100%{transform:translateY(110vh) rotate(720deg);opacity:.15}
+  }
+
+  /* ════════════════════════════════
+     PAGE 3 — CREATIVE: MEMORY BOARD
+  ════════════════════════════════ */
+  #page-memory {
+    background: #000;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 60px;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+  #page-memory.active { display: flex; }
+
+  /* Grid of "polaroid" memory cards */
+  .memory-header {
+    text-align: center;
+    margin-bottom: 32px;
+    width: 100%;
+    max-width: 700px;
+  }
+  .memory-header .eyebrow {
+    font-size: clamp(8px,2vw,10px); letter-spacing: .3em; text-transform: uppercase;
+    color: var(--pink); margin-bottom: 10px;
+    animation: popIn .5s ease .1s both;
+  }
+  .memory-header h2 {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(22px, 5vw, 38px); color: #fff; line-height: 1.15;
+    animation: popIn .5s ease .2s both;
+  }
+  .memory-header h2 .g {
+    background: linear-gradient(90deg, var(--pink), var(--purple), var(--blue-soft));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .memory-header .sub {
+    font-size: clamp(9px, 2.2vw, 11px); color: #445;
+    margin-top: 8px; letter-spacing: .05em;
+    animation: popIn .4s ease .3s both;
+  }
+
+  .memory-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(160px, 42vw), 1fr));
+    gap: clamp(12px, 3vw, 20px);
+    width: 100%; max-width: 720px;
+  }
+
+  .mem-card {
+    background: #0d0d0d;
+    border: 1px solid #1e1e1e;
+    padding: clamp(12px, 3vw, 18px);
+    cursor: default;
+    transition: transform .25s, box-shadow .25s, border-color .25s;
+    animation: popIn .45s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .mem-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    opacity: 0;
+    transition: opacity .3s;
+  }
+  .mem-card:hover { transform: translateY(-4px) rotate(0.5deg); box-shadow: 0 12px 40px rgba(0,0,0,.5); border-color: #333; }
+  .mem-card:hover::before { opacity: 1; }
+
+  /* unique tint per card */
+  .mem-card.c-blue  { --glow: rgba(59,130,246,.08); }
+  .mem-card.c-pink  { --glow: rgba(244,114,182,.08); }
+  .mem-card.c-purple{ --glow: rgba(167,139,250,.08); }
+  .mem-card.c-gold  { --glow: rgba(255,214,10,.08);  }
+  .mem-card.c-red   { --glow: rgba(255,45,85,.08);   }
+  .mem-card.c-green { --glow: rgba(48,209,88,.08);   }
+  .mem-card::before { background: radial-gradient(circle at 50% 0%, var(--glow, transparent), transparent 70%); }
+
+  .mem-icon {
+    font-size: clamp(26px, 6vw, 36px);
+    margin-bottom: 10px; display: block;
+    transition: transform .3s;
+  }
+  .mem-card:hover .mem-icon { transform: scale(1.15) rotate(-5deg); }
+
+  .mem-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(11px, 2.8vw, 13px); color: #eee;
+    margin-bottom: 6px; letter-spacing: .02em;
+  }
+  .mem-text {
+    font-size: clamp(9px, 2.2vw, 10.5px);
+    color: #556; line-height: 1.8; letter-spacing: .02em;
+  }
+
+  /* Stagger card animations */
+  .mem-card:nth-child(1){ animation-delay:.15s }
+  .mem-card:nth-child(2){ animation-delay:.25s }
+  .mem-card:nth-child(3){ animation-delay:.35s }
+  .mem-card:nth-child(4){ animation-delay:.45s }
+  .mem-card:nth-child(5){ animation-delay:.55s }
+  .mem-card:nth-child(6){ animation-delay:.65s }
+  .mem-card:nth-child(7){ animation-delay:.75s }
+  .mem-card:nth-child(8){ animation-delay:.85s }
+
+  /* Promise ticker */
+  .promise-banner {
+    width: 100%; max-width: 720px;
+    margin-top: clamp(20px, 4vw, 32px);
+    border: 1px solid #1a1a1a;
+    background: #080808;
+    padding: 14px 18px;
+    overflow: hidden;
+    position: relative;
+    animation: popIn .5s ease .95s both;
+  }
+  .promise-label {
+    font-size: 9px; letter-spacing: .2em; text-transform: uppercase;
+    color: #333; margin-bottom: 8px;
+  }
+  .ticker-outer { overflow: hidden; }
+  .ticker-inner {
+    display: flex; gap: 48px; white-space: nowrap;
+    animation: ticker 28s linear infinite;
+  }
+  .ticker-inner span {
+    font-size: clamp(10px, 2.5vw, 12px);
+    color: #667;
+    flex-shrink: 0;
+  }
+  .ticker-inner span .t-blue  { color: var(--blue-soft); }
+  .ticker-inner span .t-pink  { color: var(--pink); }
+  .ticker-inner span .t-gold  { color: var(--yellow); }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+
+  /* Final sign-off */
+  .memory-footer {
+    width: 100%; max-width: 720px;
+    margin-top: clamp(20px,4vw,32px);
+    text-align: center;
+    animation: popIn .5s ease 1.1s both;
+  }
+  .memory-footer .big-heart {
+    font-size: clamp(36px,10vw,56px);
+    display: block; margin-bottom: 10px;
+    animation: heartbeat 1.6s ease-in-out infinite;
+  }
+  @keyframes heartbeat {
+    0%,100%{transform:scale(1)} 14%{transform:scale(1.18)} 28%{transform:scale(1)} 42%{transform:scale(1.1)} 56%{transform:scale(1)}
+  }
+  .memory-footer p {
+    font-size: clamp(9px,2.2vw,11px);
+    color: #334; letter-spacing: .12em; text-transform: uppercase;
+  }
+  .memory-footer p span { color: var(--red); }
+
+  .back-to-start {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(8px,2vw,9px); letter-spacing: .15em; text-transform: uppercase;
+    color: #222; background: none; border: 1px solid #111;
+    padding: 9px 20px; cursor: pointer; transition: all .25s;
+    margin-top: 18px;
+  }
+  .back-to-start:hover { color: var(--blue-soft); border-color: rgba(96,165,250,.2); }
+
+</style>
+</head>
+<body>
+
+<!-- ══ PAGE 1: ERROR ══ -->
+<div class="screen" id="page-error">
+  <div class="error-wrap">
+    <div class="error-header">
+      <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+      <div class="error-title">heartOS v∞ — System Report</div>
+    </div>
+    <div class="error-body">
+      <div class="error-code">ERR_CODE: 0xL0V3_OVERFLOW · PID: 14022 · <span id="ts"></span></div>
+      <div class="error-headline">
+        FATAL: Heart overflow —<br>caused by <span class="name-blue">Jackline</span><span class="cursor">_</span>
+      </div>
+      <div class="error-log">
+        <span class="line dim">» Booting Dennis.exe — loading feelings module…</span>
+        <span class="line">&gt; Scanning for Jackline ············· <span style="color:#3b82f6">FOUND</span></span>
+        <span class="line">&gt; Measuring smile response ··········· <span style="color:#30d158">OVERWHELMING</span></span>
+        <span class="line yellow">&gt; Checking heart size ················ WARN: expanding rapidly</span>
+        <span class="line blue">&gt; Favourite colour confirmed ········· <span style="color:#60a5fa">BLUE ♥ noted with love</span></span>
+        <span class="line">&gt; Calculating love duration ··········· <span style="color:#30d158">∞ · no end detected</span></span>
+        <span class="line red">&gt; Feeling limit threshold ············· CRITICAL: 10,000% over capacity</span>
+        <span class="line red">&gt; Attempting to stop thinking of her ·· FAILED — impossible</span>
+        <span class="line yellow">&gt; Running "just friends" simulation ··· ABORT: not convincing</span>
+        <span class="line red">✗ UNRECOVERABLE: Dennis is completely, hopelessly in love</span>
+      </div>
+      <div class="error-actions">
+        <button class="btn btn-primary" id="reboot-btn" onclick="openLetter()">♥ Open the message</button>
+        <button class="btn btn-secondary" id="deny-btn" onclick="deny()">Deny feelings</button>
+      </div>
+      <p class="hint">psst — this was made just for you, Jackline 💙</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 2: LOVE LETTER ══ -->
+<div class="screen" id="page-letter">
+  <div class="letter-wrap">
+    <div class="reveal-card">
+      <div class="reveal-to">— a message for jackline —</div>
+      <div class="reveal-headline">You are my<br><span class="accent">favourite everything.</span></div>
+      <div class="reveal-divider"></div>
+      <div class="reveal-letter">
+        <span class="salute">Hey Jackline,</span>
+        I didn't know how to say this without writing
+        a little <span class="em">program about it.</span> So here we are.<br><br>
+        You make every ordinary day feel like something
+        I want to <span class="love">remember forever.</span>
+        The way you laugh. The way you exist.
+        It does something to me I still don't fully understand
+        — and I don't want to.<br><br>
+        <span class="em">I love you.</span> Not as a passing thing.
+        As a <span class="love">permanent, no-expiry, always-running process.</span><br>
+        <span class="sig">— compiled with love by <span>Dennis</span> · running since day one ♥</span>
+      </div>
+      <div class="badges">
+        <div class="badge">💙 my favourite person</div>
+        <div class="badge">💙 my home</div>
+        <div class="badge">💙 the reason I smile</div>
+        <div class="badge">💙 my forever</div>
+        <div class="badge">💙 irreplaceable</div>
+        <div class="badge">💙 always chosen</div>
+      </div>
+      <div class="btn-row">
+        <button class="next-btn" onclick="openMemory()">✦ See our story →</button>
+        <button class="back-btn" onclick="goBack('page-letter','page-error')">↩ back</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PAGE 3: MEMORY BOARD ══ -->
+<div id="page-memory">
+
+  <div class="memory-header">
+    <div class="eyebrow">♥ reasons Dennis loves Jackline</div>
+    <h2>Every little <span class="g">reason.</span></h2>
+    <p class="sub">compiled by the heart · version ∞ · last updated: always</p>
+  </div>
+
+  <div class="memory-grid">
+
+    <div class="mem-card c-blue">
+      <span class="mem-icon">😂</span>
+      <div class="mem-title">The Way You Laugh</div>
+      <div class="mem-text">It's contagious. It fills the whole room. It makes everything better — even the hard days.</div>
+    </div>
+
+    <div class="mem-card c-pink">
+      <span class="mem-icon">💙</span>
+      <div class="mem-title">Your Favourite Colour</div>
+      <div class="mem-text">Blue. Like the sky on a perfect morning. Like calm. Like something I want to live inside forever.</div>
+    </div>
+
+    <div class="mem-card c-purple">
+      <span class="mem-icon">🌙</span>
+      <div class="mem-title">You at Night</div>
+      <div class="mem-text">Soft and quiet and real. There's nowhere I'd rather be than right beside you when the world slows down.</div>
+    </div>
+
+    <div class="mem-card c-gold">
+      <span class="mem-icon">☀️</span>
+      <div class="mem-title">You in the Morning</div>
+      <div class="mem-text">Even half-asleep you're the best thing I see. Every morning with you is one I want to keep.</div>
+    </div>
+
+    <div class="mem-card c-red">
+      <span class="mem-icon">🫂</span>
+      <div class="mem-title">Your Hugs</div>
+      <div class="mem-text">They feel like home. Like the rest of the world can't touch me. I never want to let go.</div>
+    </div>
+
+    <div class="mem-card c-green">
+      <span class="mem-icon">🧠</span>
+      <div class="mem-title">Your Mind</div>
+      <div class="mem-text">The way you think, see things, feel things. It never gets old. I could listen to you forever.</div>
+    </div>
+
+    <div class="mem-card c-blue">
+      <span class="mem-icon">💪</span>
+      <div class="mem-title">Your Strength</div>
+      <div class="mem-text">You carry so much so quietly. It amazes me every time. You're stronger than you know.</div>
+    </div>
+
+    <div class="mem-card c-pink">
+      <span class="mem-icon">∞</span>
+      <div class="mem-title">All of It. Forever.</div>
+      <div class="mem-text">Not just the big things. The small things too. All of you. Always. No expiry date. Ever.</div>
+    </div>
+
+  </div>
+
+  <!-- Promise ticker -->
+  <div class="promise-banner">
+    <div class="promise-label">∞ promises Dennis keeps · running forever</div>
+    <div class="ticker-outer">
+      <div class="ticker-inner">
+        <span>I will always choose you <span class="t-pink">♥</span></span>
+        <span>I will make you laugh every day <span class="t-blue">💙</span></span>
+        <span>I will never stop loving you <span class="t-gold">✦</span></span>
+        <span>I will be your safe place <span class="t-pink">♥</span></span>
+        <span>I will love you on your hardest days <span class="t-blue">💙</span></span>
+        <span>I will remember every little thing <span class="t-gold">✦</span></span>
+        <span>I will always choose you <span class="t-pink">♥</span></span>
+        <span>I will make you laugh every day <span class="t-blue">💙</span></span>
+        <span>I will never stop loving you <span class="t-gold">✦</span></span>
+        <span>I will be your safe place <span class="t-pink">♥</span></span>
+        <span>I will love you on your hardest days <span class="t-blue">💙</span></span>
+        <span>I will remember every little thing <span class="t-gold">✦</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="memory-footer">
+    <span class="big-heart">❤️</span>
+    <p>forever yours — <span>Dennis</span></p>
+    <button class="back-to-start" onclick="goBackToStart()">↩ back to the beginning</button>
+  </div>
+
+</div>
+
+<script>
+  document.getElementById('ts').textContent = new Date().toISOString().replace('T',' ').slice(0,19);
+
+  // ── Stars (created once, shown on letter page) ──
+  (function(){
+    const container = document.body;
+    for (let i = 0; i < 90; i++) {
+      const s = document.createElement('div'); s.classList.add('star');
+      const size = 1 + Math.random() * 2;
+      s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}vw;top:${Math.random()*100}vh;animation-duration:${2+Math.random()*5}s;animation-delay:${Math.random()*5}s;display:none;`;
+      container.appendChild(s);
+    }
+  })();
+
+  function showStars(show) {
+    document.querySelectorAll('.star').forEach(s => s.style.display = show ? 'block' : 'none');
+  }
+
+  // ── Floating hearts ──
+  let heartsSpawned = false;
+  function spawnFloatingHearts() {
+    if (heartsSpawned) return; heartsSpawned = true;
+    ['♥','💙','💜','💗','✦','·'].forEach(ch => {
+      for (let i = 0; i < 3; i++) {
+        const el = document.createElement('div'); el.classList.add('float-heart');
+        el.textContent = ch;
+        const COLORS = ['#3b82f6','#60a5fa','#a78bfa','#f472b6','#fff','#ffd60a'];
+        const dur = 7 + Math.random()*7;
+        el.style.cssText = `left:${Math.random()*100}vw;bottom:-40px;font-size:${12+Math.random()*18}px;color:${COLORS[Math.floor(Math.random()*COLORS.length)]};animation-duration:${dur}s;animation-delay:${Math.random()*dur}s;opacity:.3;`;
+        document.body.appendChild(el);
+      }
+    });
+  }
+
+  // ── Confetti ──
+  const COLORS = ['#3b82f6','#60a5fa','#93c5fd','#a78bfa','#f472b6','#fff','#ffd60a','#ff6b9d'];
+  function spawnConfetti() {
+    for (let i = 0; i < 65; i++) {
+      const el = document.createElement('div'); el.classList.add('confetti-piece');
+      const color = COLORS[Math.floor(Math.random()*COLORS.length)];
+      if (Math.random() > .45) {
+        el.textContent = '♥';
+        el.style.cssText = `left:${Math.random()*100}vw;top:-20px;font-size:${10+Math.random()*12}px;color:${color};background:none;animation:confettiFall ${2+Math.random()*3}s ease-in ${Math.random()*1.2}s forwards;`;
+      } else {
+        el.style.cssText = `left:${Math.random()*100}vw;top:-20px;background:${color};border-radius:${Math.random()>.5?'50%':'2px'};width:${4+Math.random()*7}px;height:${4+Math.random()*7}px;animation:confettiFall ${2+Math.random()*3}s ease-in ${Math.random()*1.2}s forwards;`;
+      }
+      document.body.appendChild(el);
+      el.addEventListener('animationend', () => el.remove());
+    }
+  }
+
+  // ── Navigation ──
+  function showPage(id) {
+    ['page-error','page-letter','page-memory'].forEach(p => {
+      const el = document.getElementById(p);
+      if (p === 'page-error') {
+        el.style.display = (p === id) ? 'flex' : 'none';
+      } else if (p === 'page-letter') {
+        el.classList.toggle('active', p === id);
+        el.style.display = (p === id) ? 'flex' : 'none';
+      } else {
+        el.classList.toggle('active', p === id);
+      }
+    });
+    showStars(id === 'page-letter');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Start: only error visible
+  document.getElementById('page-letter').style.display = 'none';
+
+  let opening = false;
+  function openLetter() {
+    if (opening) return; opening = true;
+    const btn = document.getElementById('reboot-btn');
+    btn.textContent = '♥ Opening…'; btn.style.opacity = '.5'; btn.style.cursor = 'wait';
+    setTimeout(() => {
+      showPage('page-letter');
+      spawnConfetti(); spawnFloatingHearts();
+      setTimeout(spawnConfetti, 1400);
+    }, 900);
+  }
+
+  function deny() {
+    const btn = document.getElementById('deny-btn');
+    const msgs = ['Are you sure?','Really? She\'s everything…','Still denying? 🤔','Your heart says otherwise.','…okay fine. You\'re in love. 💙'];
+    let i = parseInt(btn.dataset.i || 0);
+    btn.textContent = msgs[i] || msgs[msgs.length-1];
+    btn.dataset.i = Math.min(i+1, msgs.length-1);
+    if (i >= msgs.length-1) setTimeout(openLetter, 800);
+  }
+
+  function openMemory() {
+    showPage('page-memory');
+    spawnConfetti();
+  }
+
+  function goBack(from, to) {
+    showPage(to);
+  }
+
+  function goBackToStart() {
+    showPage('page-error');
+    // reset error screen
+    const rb = document.getElementById('reboot-btn');
+    rb.textContent = '♥ Open the message'; rb.style.opacity = ''; rb.style.cursor = '';
+    opening = false;
+    const db = document.getElementById('deny-btn'); db.textContent = 'Deny feelings'; db.dataset.i = 0;
+  }
+
+  // Konami
+  let seq = [];
+  document.addEventListener('keydown', e => {
+    seq.push(e.keyCode); seq = seq.slice(-10);
+    if (seq.join(',') === '38,38,40,40,37,39,37,39,66,65') openLetter();
+  });
+</script>
+</body>
+</html>
